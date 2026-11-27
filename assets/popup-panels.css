@@ -29,18 +29,21 @@
 
 .popup-panel__panel {
   position: absolute;
+  box-sizing: border-box;
   top: 0;
   right: 0;
   width: min(560px, 94vw);
   height: 100vh;
+  height: 100dvh;
   max-height: 100vh;
+  max-height: 100dvh;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   gap: 18px;
   padding: 34px 30px 28px;
   overflow: auto;
-  background: var(--bg-1);
-  color: var(--text);
+  background: var(--bg-1, #fff);
+  color: var(--text, #1d1d1f);
   box-shadow: -24px 0 60px rgba(0, 0, 0, 0.18);
   transform: translateX(100%);
   will-change: transform;
@@ -105,6 +108,10 @@
   transform: scale(1.06);
 }
 
+.popup-panel__panel:focus {
+  outline: none;
+}
+
 .popup-panel__close:focus-visible {
   outline: 3px solid #fff;
   outline-offset: 3px;
@@ -119,7 +126,7 @@
 
 .popup-panel__content {
   line-height: 1.75;
-  color: var(--text);
+  color: var(--text, inherit);
 }
 
 .popup-panel__content p,
@@ -134,7 +141,7 @@
   align-items: center;
   gap: 8px;
   border-bottom: 1px solid currentColor;
-  color: var(--accent-strong);
+  color: var(--accent-strong, currentColor);
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -147,5 +154,14 @@
     width: 38px;
     height: 38px;
     font-size: 26px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .popup-panel,
+  .popup-panel__backdrop,
+  .popup-panel__panel,
+  .popup-panel__close {
+    transition: none;
   }
 }

@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: Popup Panels
- * Description: Adds popup panel content types and shared open and close behavior for the theme.
- * Version: 1.0.0
+ * Description: Adds a popup panel content type with drawer and modal layouts, a link shortcode and shared open and close behavior.
+ * Version: 1.0.1b1
  * Author: Jv Secate
  * Text Domain: popup-panels
  * Domain Path: /languages
@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'POPUP_PANELS_VERSION', '1.0.0' );
+define( 'POPUP_PANELS_VERSION', '1.0.1b1' );
 define( 'POPUP_PANELS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'POPUP_PANELS_URL', plugin_dir_url( __FILE__ ) );
 
@@ -35,7 +35,7 @@ if ( ! function_exists( 'popup_panels_target' ) ) {
 	}
 }
 
-add_action( 'plugins_loaded', function () {
+add_action( 'init', function () {
 	load_plugin_textdomain(
 		'popup-panels',
 		false,
@@ -148,8 +148,9 @@ function popup_panels_metabox( $post ) {
 	$target = popup_panels_target( $post->ID );
 	echo '<p style="padding:10px 12px;background:#f6f7f7;border-left:4px solid #2271b1;">';
 	echo '<strong>' . esc_html__( 'Link trigger:', 'popup-panels' ) . '</strong><br>';
-	echo '<code>' . esc_html( '[popup_panel_link target="' . $target . '" label="' . get_the_title( $post ) . '"]' ) . '</code><br>';
-	echo '<span class="description">' . esc_html__( 'Use this shortcode in a product description, page, or post. Header icons can also use this target with action Show.', 'popup-panels' ) . '</span>';
+	$label  = str_replace( [ '"', '[', ']' ], '', wp_strip_all_tags( get_the_title( $post ) ) );
+	echo '<code>' . esc_html( '[popup_panel_link target="' . $target . '" label="' . $label . '"]' ) . '</code><br>';
+	echo '<span class="description">' . esc_html__( 'Use this shortcode in a product description, page, or post. Any link to #target or element with data-popup-target also opens this panel.', 'popup-panels' ) . '</span>';
 	echo '</p>';
 }
 
@@ -167,7 +168,12 @@ function popup_panels_save_post( $post_id ) {
 	}
 
 	if ( isset( $_POST['_popup_panel_target'] ) ) {
-		update_post_meta( $post_id, '_popup_panel_target', sanitize_title( wp_unslash( $_POST['_popup_panel_target'] ) ) );
+		$target = sanitize_title( wp_unslash( $_POST['_popup_panel_target'] ) );
+		if ( '' === $target ) {
+			delete_post_meta( $post_id, '_popup_panel_target' );
+		} else {
+			update_post_meta( $post_id, '_popup_panel_target', $target );
+		}
 	}
 
 	if ( isset( $_POST['_popup_panel_layout'] ) ) {
@@ -186,7 +192,6 @@ function popup_panels_render_custom_popups() {
 			'post_status'    => 'publish',
 			'posts_per_page' => 50,
 			'orderby'        => [ 'menu_order' => 'ASC', 'date' => 'ASC' ],
-			'order'          => 'ASC',
 		]
 	);
 
@@ -194,20 +199,25 @@ function popup_panels_render_custom_popups() {
 		return;
 	}
 
+	$rendered = [];
+
 	foreach ( $panels as $panel_post ) {
 		$target = popup_panels_target( $panel_post->ID );
 		$layout = get_post_meta( $panel_post->ID, '_popup_panel_layout', true );
 		$layout = in_array( $layout, [ 'drawer', 'modal' ], true ) ? $layout : 'drawer';
 
-		if ( ! $target ) {
+		// Targets must be unique; the first panel (by menu order) wins.
+		if ( ! $target || isset( $rendered[ $target ] ) ) {
 			continue;
 		}
+		$rendered[ $target ] = true;
+		$title_id            = 'popup-panel-title-' . $panel_post->ID;
 		?>
 		<div class="popup-panel popup-panel--<?php echo esc_attr( $layout ); ?>" data-popup-panel="<?php echo esc_attr( $target ); ?>" aria-hidden="true">
-			<div class="popup-panel__backdrop" data-popup-close></div>
-			<aside class="popup-panel__panel" role="dialog" aria-modal="true" aria-label="<?php echo esc_attr( get_the_title( $panel_post ) ); ?>">
+			<div class="popup-panel__backdrop" data-popup-close aria-hidden="true"></div>
+			<aside class="popup-panel__panel" role="dialog" aria-modal="true" aria-labelledby="<?php echo esc_attr( $title_id ); ?>" tabindex="-1">
 				<button class="popup-panel__close" type="button" data-popup-close aria-label="<?php echo esc_attr__( 'Close', 'popup-panels' ); ?>">&times;</button>
-				<h2><?php echo esc_html( get_the_title( $panel_post ) ); ?></h2>
+				<h2 class="popup-panel__title" id="<?php echo esc_attr( $title_id ); ?>"><?php echo esc_html( get_the_title( $panel_post ) ); ?></h2>
 				<div class="popup-panel__content">
 					<?php echo apply_filters( 'the_content', $panel_post->post_content ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 				</div>
