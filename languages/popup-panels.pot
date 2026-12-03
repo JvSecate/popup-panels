@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: Popup Panels 1.0.1b1\n"
+"Project-Id-Version: Popup Panels 1.1.0\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-08-24 00:00-0300\n"
 "PO-Revision-Date: 2026-08-24 00:00-0300\n"
@@ -79,4 +79,60 @@ msgstr ""
 
 #: popup-panels/popup-panels.php:69
 msgid "View Popup panel"
+msgstr ""
+
+#: popup-panels/popup-panels.php
+msgid "Product popups"
+msgstr ""
+
+#: popup-panels/popup-panels.php
+msgid "Popup image"
+msgstr ""
+
+#: popup-panels/popup-panels.php
+msgid "Select image"
+msgstr ""
+
+#: popup-panels/popup-panels.php
+msgid "Use image"
+msgstr ""
+
+#: popup-panels/popup-panels.php
+msgid "Remove image"
+msgstr ""
+
+#: popup-panels/popup-panels.php
+msgid "Popup"
+msgstr ""
+
+#: popup-panels/popup-panels.php
+msgid "Select a popup"
+msgstr ""
+
+#: popup-panels/popup-panels.php
+msgid "Image"
+msgstr ""
+
+#: popup-panels/popup-panels.php
+msgid "Content"
+msgstr ""
+
+#: popup-panels/popup-panels.php
+msgid "Remove popup"
+msgstr ""
+
+#: popup-panels/popup-panels.php
+msgid "Add product popup"
+msgstr ""
+
+#: popup-panels/popup-panels.php
+msgid "Create a popup panel first."
+msgstr ""
+
+#: popup-panels/popup-panels.php
+msgid "Replace the image and content of a popup on this product only. The popup title and layout stay as set in the popup itself."
+msgstr ""
+
+#: popup-panels/popup-panels.php
+msgid "Shown above the content. With no content, the popup shows only the image."
 msgstr ""

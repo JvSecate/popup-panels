@@ -165,3 +165,32 @@
     transition: none;
   }
 }
+
+.popup-panel__image img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+}
+
+.popup-panel__image + * {
+  margin-top: 18px;
+}
+
+.popup-panel--image-only .popup-panel__panel {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.popup-panel--image-only .popup-panel__title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.popup-panel--image-only .popup-panel__panel {
+  padding-top: 62px;
+  grid-template-rows: minmax(0, 1fr);
+}

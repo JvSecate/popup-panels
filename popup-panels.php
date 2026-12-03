@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Popup Panels
  * Description: Adds a popup panel content type with drawer and modal layouts, a link shortcode and shared open and close behavior.
- * Version: 1.0.1b1
+ * Version: 1.1.0
  * Author: Jv Secate
  * Text Domain: popup-panels
  * Domain Path: /languages
@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'POPUP_PANELS_VERSION', '1.0.1b1' );
+define( 'POPUP_PANELS_VERSION', '1.1.0' );
 define( 'POPUP_PANELS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'POPUP_PANELS_URL', plugin_dir_url( __FILE__ ) );
 
@@ -46,6 +46,8 @@ add_action( 'init', function () {
 add_action( 'init', 'popup_panels_register_post_type' );
 add_action( 'add_meta_boxes', 'popup_panels_add_meta_boxes' );
 add_action( 'save_post_popup_panel', 'popup_panels_save_post' );
+add_action( 'save_post_product', 'popup_panels_save_product' );
+add_action( 'admin_enqueue_scripts', 'popup_panels_admin_assets' );
 add_action( 'wp_enqueue_scripts', 'popup_panels_enqueue_assets' );
 add_action( 'wp_footer', 'popup_panels_render_custom_popups', 6 );
 add_shortcode( 'popup_panel_link', 'popup_panel_link_shortcode' );
@@ -86,6 +88,173 @@ function popup_panels_add_meta_boxes() {
 		'popup_panel',
 		'side'
 	);
+	add_meta_box(
+		'popup_panel_product',
+		__( 'Product popups', 'popup-panels' ),
+		'popup_panels_product_metabox',
+		'product',
+		'normal'
+	);
+}
+
+/**
+ * Return the attachment ID of a valid image, or 0.
+ */
+function popup_panels_image_id( $value ) {
+	$id = absint( $value );
+
+	return $id && wp_attachment_is_image( $id ) ? $id : 0;
+}
+
+/**
+ * Print an image picker (hidden ID input, preview and buttons).
+ */
+function popup_panels_image_picker( $name, $image_id ) {
+	$image_id = popup_panels_image_id( $image_id );
+	$preview  = $image_id ? wp_get_attachment_image( $image_id, 'medium' ) : '';
+	?>
+	<div class="popup-panels-media">
+		<input type="hidden" name="<?php echo esc_attr( $name ); ?>" value="<?php echo esc_attr( $image_id ? $image_id : '' ); ?>" data-popup-media-input>
+		<div class="popup-panels-media__preview" data-popup-media-preview><?php echo $preview; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></div>
+		<button type="button" class="button" data-popup-media-select data-title="<?php echo esc_attr__( 'Select image', 'popup-panels' ); ?>" data-button="<?php echo esc_attr__( 'Use image', 'popup-panels' ); ?>"><?php esc_html_e( 'Select image', 'popup-panels' ); ?></button>
+		<button type="button" class="button-link" data-popup-media-remove<?php echo $image_id ? '' : ' hidden'; ?>><?php esc_html_e( 'Remove image', 'popup-panels' ); ?></button>
+	</div>
+	<?php
+}
+
+/**
+ * Print one product popup row.
+ *
+ * @param string $name_prefix Field name prefix, e.g. popup_panels_product[0].
+ * @param array  $row         Saved row values.
+ * @param array  $options     Popup target => title.
+ */
+function popup_panels_product_row( $name_prefix, array $row, array $options ) {
+	$target = isset( $row['target'] ) ? $row['target'] : '';
+	?>
+	<div class="popup-panels-row" data-popup-row>
+		<p>
+			<label><strong><?php esc_html_e( 'Popup', 'popup-panels' ); ?></strong><br>
+			<select name="<?php echo esc_attr( $name_prefix ); ?>[target]">
+				<option value=""><?php esc_html_e( 'Select a popup', 'popup-panels' ); ?></option>
+				<?php foreach ( $options as $value => $title ) : ?>
+					<option value="<?php echo esc_attr( $value ); ?>"<?php selected( $target, $value ); ?>><?php echo esc_html( $title . ' (' . $value . ')' ); ?></option>
+				<?php endforeach; ?>
+			</select></label>
+		</p>
+		<p><strong><?php esc_html_e( 'Image', 'popup-panels' ); ?></strong></p>
+		<?php popup_panels_image_picker( $name_prefix . '[image]', isset( $row['image'] ) ? $row['image'] : 0 ); ?>
+		<p>
+			<label><strong><?php esc_html_e( 'Content', 'popup-panels' ); ?></strong><br>
+			<textarea name="<?php echo esc_attr( $name_prefix ); ?>[content]" rows="5" style="width:100%"><?php echo esc_textarea( isset( $row['content'] ) ? $row['content'] : '' ); ?></textarea></label>
+		</p>
+		<p><button type="button" class="button-link button-link-delete" data-popup-row-remove><?php esc_html_e( 'Remove popup', 'popup-panels' ); ?></button></p>
+	</div>
+	<?php
+}
+
+function popup_panels_product_metabox( $post ) {
+	wp_nonce_field( 'popup_panels_product_save', 'popup_panels_product_nonce' );
+
+	$options = [];
+	foreach ( get_posts( [ 'post_type' => 'popup_panel', 'post_status' => 'publish', 'posts_per_page' => 50, 'orderby' => 'title', 'order' => 'ASC' ] ) as $panel ) {
+		$options[ popup_panels_target( $panel->ID ) ] = get_the_title( $panel );
+	}
+
+	$rows = get_post_meta( $post->ID, '_popup_panel_product_overrides', true );
+	$rows = is_array( $rows ) ? array_values( $rows ) : [];
+
+	echo '<p class="description">' . esc_html__( 'Replace the image and content of a popup on this product only. The popup title and layout stay as set in the popup itself.', 'popup-panels' ) . '</p>';
+
+	if ( ! $options ) {
+		echo '<p>' . esc_html__( 'Create a popup panel first.', 'popup-panels' ) . '</p>';
+		return;
+	}
+
+	echo '<div class="popup-panels-rows" data-popup-rows>';
+	foreach ( $rows as $index => $row ) {
+		popup_panels_product_row( 'popup_panels_product[' . (int) $index . ']', (array) $row, $options );
+	}
+	echo '</div>';
+
+	echo '<template data-popup-row-template>';
+	popup_panels_product_row( 'popup_panels_product[__INDEX__]', [], $options );
+	echo '</template>';
+
+	echo '<p><button type="button" class="button" data-popup-row-add>' . esc_html__( 'Add product popup', 'popup-panels' ) . '</button></p>';
+}
+
+function popup_panels_save_product( $post_id ) {
+	if ( ! isset( $_POST['popup_panels_product_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['popup_panels_product_nonce'] ) ), 'popup_panels_product_save' ) ) {
+		return;
+	}
+
+	if ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) {
+		return;
+	}
+
+	if ( ! current_user_can( 'edit_post', $post_id ) ) {
+		return;
+	}
+
+	$rows = [];
+	$raw  = isset( $_POST['popup_panels_product'] ) && is_array( $_POST['popup_panels_product'] ) ? wp_unslash( $_POST['popup_panels_product'] ) : []; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+	foreach ( $raw as $row ) {
+		if ( ! is_array( $row ) ) {
+			continue;
+		}
+		$target = isset( $row['target'] ) ? sanitize_title( $row['target'] ) : '';
+		$image  = isset( $row['image'] ) ? popup_panels_image_id( $row['image'] ) : 0;
+		$text   = isset( $row['content'] ) ? trim( wp_kses_post( $row['content'] ) ) : '';
+		if ( '' === $target || ( ! $image && '' === $text ) || isset( $rows[ $target ] ) ) {
+			continue;
+		}
+		$rows[ $target ] = [
+			'target'  => $target,
+			'image'   => $image,
+			'content' => $text,
+		];
+	}
+
+	if ( $rows ) {
+		update_post_meta( $post_id, '_popup_panel_product_overrides', array_values( $rows ) );
+	} else {
+		delete_post_meta( $post_id, '_popup_panel_product_overrides' );
+	}
+}
+
+/**
+ * Return product-specific popup content keyed by target for the current product page.
+ */
+function popup_panels_current_product_overrides() {
+	if ( ! is_singular( 'product' ) ) {
+		return [];
+	}
+
+	$rows = get_post_meta( get_queried_object_id(), '_popup_panel_product_overrides', true );
+	$map  = [];
+	foreach ( is_array( $rows ) ? $rows : [] as $row ) {
+		if ( ! empty( $row['target'] ) ) {
+			$map[ $row['target'] ] = $row;
+		}
+	}
+
+	return $map;
+}
+
+function popup_panels_admin_assets( $hook ) {
+	if ( ! in_array( $hook, [ 'post.php', 'post-new.php' ], true ) ) {
+		return;
+	}
+
+	$screen = get_current_screen();
+	if ( ! $screen || ! in_array( $screen->post_type, [ 'popup_panel', 'product' ], true ) ) {
+		return;
+	}
+
+	wp_enqueue_media();
+	wp_enqueue_style( 'popup-panels-admin', POPUP_PANELS_URL . 'assets/popup-panels-admin.css', [], popup_panels_asset_version( 'assets/popup-panels-admin.css' ) );
+	wp_enqueue_script( 'popup-panels-admin', POPUP_PANELS_URL . 'assets/popup-panels-admin.js', [], popup_panels_asset_version( 'assets/popup-panels-admin.js' ), true );
 }
 
 function popup_panels_field( $post_id, $key, $label, $type = 'text', $placeholder = '' ) {
@@ -145,6 +314,9 @@ function popup_panels_metabox( $post ) {
 		],
 		__( 'Drawer slides in from the right. Classic popup appears centered.', 'popup-panels' )
 	);
+	echo '<p><strong>' . esc_html__( 'Popup image', 'popup-panels' ) . '</strong><br>';
+	popup_panels_image_picker( '_popup_panel_image', get_post_meta( $post->ID, '_popup_panel_image', true ) );
+	echo '<span class="description">' . esc_html__( 'Shown above the content. With no content, the popup shows only the image.', 'popup-panels' ) . '</span></p>';
 	$target = popup_panels_target( $post->ID );
 	echo '<p style="padding:10px 12px;background:#f6f7f7;border-left:4px solid #2271b1;">';
 	echo '<strong>' . esc_html__( 'Link trigger:', 'popup-panels' ) . '</strong><br>';
@@ -183,6 +355,15 @@ function popup_panels_save_post( $post_id ) {
 		}
 		update_post_meta( $post_id, '_popup_panel_layout', $layout );
 	}
+
+	if ( isset( $_POST['_popup_panel_image'] ) ) {
+		$image = popup_panels_image_id( wp_unslash( $_POST['_popup_panel_image'] ) );
+		if ( $image ) {
+			update_post_meta( $post_id, '_popup_panel_image', $image );
+		} else {
+			delete_post_meta( $post_id, '_popup_panel_image' );
+		}
+	}
 }
 
 function popup_panels_render_custom_popups() {
@@ -199,7 +380,8 @@ function popup_panels_render_custom_popups() {
 		return;
 	}
 
-	$rendered = [];
+	$rendered  = [];
+	$overrides = popup_panels_current_product_overrides();
 
 	foreach ( $panels as $panel_post ) {
 		$target = popup_panels_target( $panel_post->ID );
@@ -212,14 +394,27 @@ function popup_panels_render_custom_popups() {
 		}
 		$rendered[ $target ] = true;
 		$title_id            = 'popup-panel-title-' . $panel_post->ID;
+		$image_id            = popup_panels_image_id( get_post_meta( $panel_post->ID, '_popup_panel_image', true ) );
+		$content             = $panel_post->post_content;
+
+		// A product-specific entry replaces the popup image and content on that product.
+		if ( isset( $overrides[ $target ] ) ) {
+			$image_id = popup_panels_image_id( $overrides[ $target ]['image'] ?? 0 );
+			$content  = (string) ( $overrides[ $target ]['content'] ?? '' );
+		}
+
+		$image_only = $image_id && '' === trim( wp_strip_all_tags( $content ) );
 		?>
-		<div class="popup-panel popup-panel--<?php echo esc_attr( $layout ); ?>" data-popup-panel="<?php echo esc_attr( $target ); ?>" aria-hidden="true">
+		<div class="popup-panel popup-panel--<?php echo esc_attr( $layout ); ?><?php echo $image_only ? ' popup-panel--image-only' : ''; ?>" data-popup-panel="<?php echo esc_attr( $target ); ?>" aria-hidden="true">
 			<div class="popup-panel__backdrop" data-popup-close aria-hidden="true"></div>
 			<aside class="popup-panel__panel" role="dialog" aria-modal="true" aria-labelledby="<?php echo esc_attr( $title_id ); ?>" tabindex="-1">
 				<button class="popup-panel__close" type="button" data-popup-close aria-label="<?php echo esc_attr__( 'Close', 'popup-panels' ); ?>">&times;</button>
 				<h2 class="popup-panel__title" id="<?php echo esc_attr( $title_id ); ?>"><?php echo esc_html( get_the_title( $panel_post ) ); ?></h2>
 				<div class="popup-panel__content">
-					<?php echo apply_filters( 'the_content', $panel_post->post_content ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+					<?php if ( $image_id ) : ?>
+						<div class="popup-panel__image"><?php echo wp_get_attachment_image( $image_id, 'large' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></div>
+					<?php endif; ?>
+					<?php echo apply_filters( 'the_content', $content ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 				</div>
 			</aside>
 		</div>
