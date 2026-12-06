@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Popup Panels
  * Description: Adds a popup panel content type with drawer and modal layouts, a link shortcode and shared open and close behavior.
- * Version: 1.1.1
+ * Version: 1.1.2
  * Author: Jv Secate
  * Text Domain: popup-panels
  * Domain Path: /languages
@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'POPUP_PANELS_VERSION', '1.1.1' );
+define( 'POPUP_PANELS_VERSION', '1.1.2' );
 define( 'POPUP_PANELS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'POPUP_PANELS_URL', plugin_dir_url( __FILE__ ) );
 

@@ -173,11 +173,22 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .popup-panel,
-  .popup-panel__backdrop,
-  .popup-panel__panel,
+  /* The drawer slide always plays; only the classic popup and button effects are reduced. */
+  .popup-panel--modal,
+  .popup-panel--modal .popup-panel__backdrop,
+  .popup-panel--modal .popup-panel__panel,
   .popup-panel__close {
     transition: none;
+  }
+
+  /* Themes often shorten every transition here with !important. */
+  .popup-panel--drawer,
+  .popup-panel--drawer .popup-panel__backdrop {
+    transition-duration: 240ms !important;
+  }
+
+  .popup-panel--drawer .popup-panel__panel {
+    transition-duration: 300ms !important;
   }
 }
 
