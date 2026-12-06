@@ -101,6 +101,11 @@
   transition: background 180ms ease, border-color 180ms ease, transform 180ms ease;
 }
 
+.popup-panel--drawer .popup-panel__close {
+  right: 12px;
+  left: auto;
+}
+
 .popup-panel__close:hover {
   background: rgba(255, 255, 255, 0.94);
   border-color: #fff;
@@ -122,6 +127,11 @@
   padding-left: 54px;
   text-transform: uppercase;
   letter-spacing: 0.04em;
+}
+
+.popup-panel--drawer h2 {
+  padding-right: 54px;
+  padding-left: 0;
 }
 
 .popup-panel__content {
@@ -154,6 +164,11 @@
     width: 38px;
     height: 38px;
     font-size: 26px;
+  }
+
+  .popup-panel--drawer .popup-panel__close {
+    right: 10px;
+    left: auto;
   }
 }
 

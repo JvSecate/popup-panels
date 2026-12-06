@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Popup Panels
  * Description: Adds a popup panel content type with drawer and modal layouts, a link shortcode and shared open and close behavior.
- * Version: 1.1.0
+ * Version: 1.1.1
  * Author: Jv Secate
  * Text Domain: popup-panels
  * Domain Path: /languages
@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'POPUP_PANELS_VERSION', '1.1.0' );
+define( 'POPUP_PANELS_VERSION', '1.1.1' );
 define( 'POPUP_PANELS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'POPUP_PANELS_URL', plugin_dir_url( __FILE__ ) );
 
@@ -44,6 +44,7 @@ add_action( 'init', function () {
 } );
 
 add_action( 'init', 'popup_panels_register_post_type' );
+add_action( 'admin_menu', 'popup_panels_expected_menu' );
 add_action( 'add_meta_boxes', 'popup_panels_add_meta_boxes' );
 add_action( 'save_post_popup_panel', 'popup_panels_save_post' );
 add_action( 'save_post_product', 'popup_panels_save_product' );
@@ -78,6 +79,84 @@ function popup_panels_register_post_type() {
 			'show_in_rest' => true,
 		]
 	);
+}
+
+/**
+ * Return the popups the active theme (or another plugin) expects, as target => name.
+ *
+ * Declare them with: add_filter( 'popup_panels_expected', fn( $list ) => $list + [ 'target' => 'Name' ] );
+ */
+function popup_panels_expected() {
+	$expected = [];
+	foreach ( (array) apply_filters( 'popup_panels_expected', [] ) as $target => $name ) {
+		$target = sanitize_title( $target );
+		if ( $target ) {
+			$expected[ $target ] = (string) $name;
+		}
+	}
+
+	return $expected;
+}
+
+function popup_panels_expected_menu() {
+	add_submenu_page(
+		'edit.php?post_type=popup_panel',
+		__( 'Expected popups', 'popup-panels' ),
+		__( 'Expected popups', 'popup-panels' ),
+		'edit_posts',
+		'popup-panels-expected',
+		'popup_panels_expected_page'
+	);
+}
+
+function popup_panels_expected_page() {
+	// Same selection and order as the front end, so the listed popup is the one that opens.
+	$published = [];
+	$other     = [];
+	foreach ( get_posts( [ 'post_type' => 'popup_panel', 'post_status' => [ 'publish', 'draft', 'pending', 'future', 'private' ], 'posts_per_page' => -1, 'orderby' => [ 'menu_order' => 'ASC', 'date' => 'ASC' ] ] ) as $panel ) {
+		$target = popup_panels_target( $panel->ID );
+		if ( 'publish' === $panel->post_status ) {
+			$published += [ $target => $panel->ID ];
+		} else {
+			$other += [ $target => $panel->ID ];
+		}
+	}
+
+	$expected = popup_panels_expected();
+
+	echo '<div class="wrap"><h1>' . esc_html__( 'Expected popups', 'popup-panels' ) . '</h1>';
+
+	if ( ! $expected ) {
+		echo '<p>' . esc_html__( 'The active theme declares no popups.', 'popup-panels' ) . '</p></div>';
+		return;
+	}
+
+	echo '<p>' . esc_html__( 'Popups the active theme links to. A popup exists when a published popup panel uses the same target.', 'popup-panels' ) . '</p>';
+	echo '<table class="widefat striped"><thead><tr>';
+	echo '<th>' . esc_html__( 'Popup', 'popup-panels' ) . '</th>';
+	echo '<th>' . esc_html__( 'Popup target', 'popup-panels' ) . '</th>';
+	echo '<th>' . esc_html__( 'Status', 'popup-panels' ) . '</th>';
+	echo '</tr></thead><tbody>';
+
+	foreach ( $expected as $target => $name ) {
+		if ( isset( $published[ $target ] ) ) {
+			$id     = $published[ $target ];
+			$status = __( 'Created', 'popup-panels' );
+		} elseif ( isset( $other[ $target ] ) ) {
+			$id     = $other[ $target ];
+			$status = __( 'Not published', 'popup-panels' );
+		} else {
+			$id     = 0;
+			$status = __( 'Missing', 'popup-panels' );
+		}
+
+		$link   = $id ? get_edit_post_link( $id ) : '';
+		$status = $link ? '<a href="' . esc_url( $link ) . '">' . esc_html( $status ) . '</a>' : esc_html( $status );
+
+		echo '<tr><td>' . esc_html( $name ) . '</td><td><code>' . esc_html( $target ) . '</code></td><td>' . $status . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+	}
+
+	echo '</tbody></table></div>';
 }
 
 function popup_panels_add_meta_boxes() {

@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: Popup Panels 1.1.0\n"
+"Project-Id-Version: Popup Panels 1.1.1\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-08-24 00:00-0300\n"
 "PO-Revision-Date: 2026-08-24 00:00-0300\n"
@@ -138,3 +138,31 @@ msgstr "Substitui a imagem e o conteúdo de um pop-up somente neste produto. O t
 #: popup-panels/popup-panels.php
 msgid "Shown above the content. With no content, the popup shows only the image."
 msgstr "Exibida acima do conteúdo. Sem conteúdo, o pop-up mostra apenas a imagem."
+
+#: popup-panels/popup-panels.php
+msgid "Expected popups"
+msgstr "Pop-ups esperados"
+
+#: popup-panels/popup-panels.php
+msgid "The active theme declares no popups."
+msgstr "O tema ativo não declara nenhum pop-up."
+
+#: popup-panels/popup-panels.php
+msgid "Popups the active theme links to. A popup exists when a published popup panel uses the same target."
+msgstr "Pop-ups que o tema ativo usa. Um pop-up existe quando um painel pop-up publicado usa o mesmo destino."
+
+#: popup-panels/popup-panels.php
+msgid "Status"
+msgstr "Status"
+
+#: popup-panels/popup-panels.php
+msgid "Created"
+msgstr "Criado"
+
+#: popup-panels/popup-panels.php
+msgid "Not published"
+msgstr "Não publicado"
+
+#: popup-panels/popup-panels.php
+msgid "Missing"
+msgstr "Faltando"

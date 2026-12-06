@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: Popup Panels 1.1.0\n"
+"Project-Id-Version: Popup Panels 1.1.1\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-08-24 00:00-0300\n"
 "PO-Revision-Date: 2026-08-24 00:00-0300\n"
@@ -135,4 +135,32 @@ msgstr ""
 
 #: popup-panels/popup-panels.php
 msgid "Shown above the content. With no content, the popup shows only the image."
+msgstr ""
+
+#: popup-panels/popup-panels.php
+msgid "Expected popups"
+msgstr ""
+
+#: popup-panels/popup-panels.php
+msgid "The active theme declares no popups."
+msgstr ""
+
+#: popup-panels/popup-panels.php
+msgid "Popups the active theme links to. A popup exists when a published popup panel uses the same target."
+msgstr ""
+
+#: popup-panels/popup-panels.php
+msgid "Status"
+msgstr ""
+
+#: popup-panels/popup-panels.php
+msgid "Created"
+msgstr ""
+
+#: popup-panels/popup-panels.php
+msgid "Not published"
+msgstr ""
+
+#: popup-panels/popup-panels.php
+msgid "Missing"
 msgstr ""
