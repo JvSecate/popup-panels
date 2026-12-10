@@ -220,3 +220,23 @@
   padding-top: 62px;
   grid-template-rows: minmax(0, 1fr);
 }
+
+/* A lone image in the classic popup fills the whole card on small screens. */
+@media (max-width: 640px) {
+  .popup-panel--modal {
+    padding: 12px;
+  }
+
+  .popup-panel--modal .popup-panel__panel {
+    width: calc(100vw - 24px);
+  }
+
+  .popup-panel--modal.popup-panel--image-only .popup-panel__panel {
+    gap: 0;
+    padding: 0;
+  }
+
+  .popup-panel--modal.popup-panel--image-only .popup-panel__image img {
+    border-radius: 0;
+  }
+}
