@@ -166,3 +166,9 @@ msgstr "Não publicado"
 #: popup-panels/popup-panels.php
 msgid "Missing"
 msgstr "Faltando"
+
+msgid "Content from page"
+msgstr "Conteúdo de uma página"
+
+msgid "Popup content"
+msgstr "Conteúdo do popup"

@@ -87,6 +87,17 @@
       return;
     }
 
+    // Section links inside popup content stay inside that popup, even when other popups reuse the id.
+    const current = trigger.closest('[data-popup-panel]');
+    const section = current && !trigger.hasAttribute('data-popup-target')
+      ? current.querySelector(`[id="${CSS.escape(targetName)}"]`)
+      : null;
+    if (section) {
+      event.preventDefault();
+      section.scrollIntoView({ block: 'start' });
+      return;
+    }
+
     const panel = findPanel(targetName);
     if (!panel) {
       return;

@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Popup Panels
  * Description: Adds a popup panel content type with drawer and modal layouts, a link shortcode and shared open and close behavior.
- * Version: 1.1.2
+ * Version: 1.2.0
  * Author: Jv Secate
  * Text Domain: popup-panels
  * Domain Path: /languages
@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'POPUP_PANELS_VERSION', '1.1.2' );
+define( 'POPUP_PANELS_VERSION', '1.2.0' );
 define( 'POPUP_PANELS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'POPUP_PANELS_URL', plugin_dir_url( __FILE__ ) );
 
@@ -380,6 +380,39 @@ function popup_panels_select_field( $post_id, $key, $label, array $options, $hel
 	echo '</label></p>';
 }
 
+/**
+ * Return the page whose content the popup shows, or 0 for the popup's own content.
+ *
+ * The choice saved on the popup wins. Until one is saved, the theme may set a default:
+ * add_filter( 'popup_panels_source_page', fn( $page_id, $target ) => $page_id, 10, 2 );
+ */
+function popup_panels_source_page( $post_id ) {
+	$saved = get_post_meta( $post_id, '_popup_panel_source_page', true );
+
+	return '' !== $saved ? absint( $saved ) : absint( apply_filters( 'popup_panels_source_page', 0, popup_panels_target( $post_id ) ) );
+}
+
+/**
+ * Render a published page's content as its own template would, or '' when it cannot be shown.
+ */
+function popup_panels_page_content( $page_id ) {
+	$page = $page_id ? get_post( $page_id ) : null;
+	if ( ! $page || 'page' !== $page->post_type || 'publish' !== $page->post_status || '' !== $page->post_password ) {
+		return '';
+	}
+
+	$previous        = $GLOBALS['post'] ?? null;
+	$GLOBALS['post'] = $page;
+	setup_postdata( $page );
+	$html            = apply_filters( 'the_content', $page->post_content );
+	$GLOBALS['post'] = $previous;
+	if ( $previous ) {
+		setup_postdata( $previous );
+	}
+
+	return $html;
+}
+
 function popup_panels_metabox( $post ) {
 	wp_nonce_field( 'popup_panels_save', 'popup_panels_nonce' );
 	popup_panels_field( $post->ID, '_popup_panel_target', __( 'Popup target', 'popup-panels' ), 'text', 'instructions, size-guide, warranty' );
@@ -393,6 +426,16 @@ function popup_panels_metabox( $post ) {
 		],
 		__( 'Drawer slides in from the right. Classic popup appears centered.', 'popup-panels' )
 	);
+	echo '<p><label><strong>' . esc_html__( 'Content from page', 'popup-panels' ) . '</strong><br>';
+	wp_dropdown_pages(
+		[
+			'name'              => '_popup_panel_source_page',
+			'selected'          => popup_panels_source_page( $post->ID ),
+			'show_option_none'  => esc_html__( 'Popup content', 'popup-panels' ),
+			'option_none_value' => '0',
+		]
+	);
+	echo '</label></p>';
 	echo '<p><strong>' . esc_html__( 'Popup image', 'popup-panels' ) . '</strong><br>';
 	popup_panels_image_picker( '_popup_panel_image', get_post_meta( $post->ID, '_popup_panel_image', true ) );
 	echo '<span class="description">' . esc_html__( 'Shown above the content. With no content, the popup shows only the image.', 'popup-panels' ) . '</span></p>';
@@ -433,6 +476,10 @@ function popup_panels_save_post( $post_id ) {
 			$layout = 'drawer';
 		}
 		update_post_meta( $post_id, '_popup_panel_layout', $layout );
+	}
+
+	if ( isset( $_POST['_popup_panel_source_page'] ) ) {
+		update_post_meta( $post_id, '_popup_panel_source_page', absint( $_POST['_popup_panel_source_page'] ) );
 	}
 
 	if ( isset( $_POST['_popup_panel_image'] ) ) {
@@ -476,15 +523,21 @@ function popup_panels_render_custom_popups() {
 		$image_id            = popup_panels_image_id( get_post_meta( $panel_post->ID, '_popup_panel_image', true ) );
 		$content             = $panel_post->post_content;
 
+		$page_html = '';
+
 		// A product-specific entry replaces the popup image and content on that product.
-		if ( isset( $overrides[ $target ] ) ) {
+		if ( ! isset( $overrides[ $target ] ) ) {
+			$page_html = popup_panels_page_content( popup_panels_source_page( $panel_post->ID ) );
+		} else {
 			$image_id = popup_panels_image_id( $overrides[ $target ]['image'] ?? 0 );
 			$content  = (string) ( $overrides[ $target ]['content'] ?? '' );
 		}
 
-		$image_only = $image_id && '' === trim( wp_strip_all_tags( $content ) );
+		$image_only = $image_id && '' === $page_html && '' === trim( wp_strip_all_tags( $content ) );
+		// A page with its own main heading replaces the popup title visually.
+		$titled_page = false !== strpos( $page_html, '<h1' );
 		?>
-		<div class="popup-panel popup-panel--<?php echo esc_attr( $layout ); ?><?php echo $image_only ? ' popup-panel--image-only' : ''; ?>" data-popup-panel="<?php echo esc_attr( $target ); ?>" aria-hidden="true">
+		<div class="popup-panel popup-panel--<?php echo esc_attr( $layout ); ?><?php echo $image_only ? ' popup-panel--image-only' : ''; ?><?php echo $titled_page ? ' popup-panel--titled-page' : ''; ?>" data-popup-panel="<?php echo esc_attr( $target ); ?>" aria-hidden="true">
 			<div class="popup-panel__backdrop" data-popup-close aria-hidden="true"></div>
 			<aside class="popup-panel__panel" role="dialog" aria-modal="true" aria-labelledby="<?php echo esc_attr( $title_id ); ?>" tabindex="-1">
 				<button class="popup-panel__close" type="button" data-popup-close aria-label="<?php echo esc_attr__( 'Close', 'popup-panels' ); ?>">&times;</button>
@@ -493,7 +546,7 @@ function popup_panels_render_custom_popups() {
 					<?php if ( $image_id ) : ?>
 						<div class="popup-panel__image"><?php echo wp_get_attachment_image( $image_id, 'large' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></div>
 					<?php endif; ?>
-					<?php echo apply_filters( 'the_content', $content ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+					<?php echo '' !== $page_html ? $page_html : apply_filters( 'the_content', $content ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 				</div>
 			</aside>
 		</div>

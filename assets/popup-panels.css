@@ -122,14 +122,14 @@
   outline-offset: 3px;
 }
 
-.popup-panel h2 {
+.popup-panel__title {
   margin: 0;
   padding-left: 54px;
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
 
-.popup-panel--drawer h2 {
+.popup-panel--drawer .popup-panel__title {
   padding-right: 54px;
   padding-left: 0;
 }
@@ -207,7 +207,8 @@
   grid-template-rows: auto minmax(0, 1fr);
 }
 
-.popup-panel--image-only .popup-panel__title {
+.popup-panel--image-only .popup-panel__title,
+.popup-panel--titled-page .popup-panel__title {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -239,4 +240,17 @@
   .popup-panel--modal.popup-panel--image-only .popup-panel__image img {
     border-radius: 0;
   }
+}
+
+/* Long page content scrolls under a close button that stays in place. */
+.popup-panel--titled-page .popup-panel__panel {
+  grid-template-rows: minmax(0, 1fr);
+  padding-top: 62px;
+  overflow: hidden;
+}
+
+.popup-panel--titled-page .popup-panel__content {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
 }

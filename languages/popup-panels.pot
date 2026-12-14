@@ -164,3 +164,9 @@ msgstr ""
 #: popup-panels/popup-panels.php
 msgid "Missing"
 msgstr ""
+
+msgid "Content from page"
+msgstr ""
+
+msgid "Popup content"
+msgstr ""
