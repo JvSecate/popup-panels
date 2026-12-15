@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Popup Panels
  * Description: Adds a popup panel content type with drawer and modal layouts, a link shortcode and shared open and close behavior.
- * Version: 1.2.0
+ * Version: 1.2.1
  * Author: Jv Secate
  * Text Domain: popup-panels
  * Domain Path: /languages
@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'POPUP_PANELS_VERSION', '1.2.0' );
+define( 'POPUP_PANELS_VERSION', '1.2.1' );
 define( 'POPUP_PANELS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'POPUP_PANELS_URL', plugin_dir_url( __FILE__ ) );
 
@@ -401,6 +401,14 @@ function popup_panels_page_content( $page_id ) {
 		return '';
 	}
 
+	// Rendering the page runs every block and shortcode, and the popup sits in the footer of every
+	// front-end request, so the HTML is kept per page revision and refreshed every few hours.
+	$cache_key = 'popup_panels_page_' . $page->ID . '_' . md5( POPUP_PANELS_VERSION . $page->post_modified_gmt );
+	$cached    = get_transient( $cache_key );
+	if ( false !== $cached ) {
+		return (string) $cached;
+	}
+
 	$previous        = $GLOBALS['post'] ?? null;
 	$GLOBALS['post'] = $page;
 	setup_postdata( $page );
@@ -409,6 +417,8 @@ function popup_panels_page_content( $page_id ) {
 	if ( $previous ) {
 		setup_postdata( $previous );
 	}
+
+	set_transient( $cache_key, $html, 6 * HOUR_IN_SECONDS );
 
 	return $html;
 }
